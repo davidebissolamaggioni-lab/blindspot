@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Ogni utente può leggere, scrivere ed eliminare SOLO il proprio documento.
+    match /users/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(
+             ['versione', 'scrittoDa', 'aggiornato',
+              'impostazioni', 'contatti', 'flussi'])
+        && request.resource.data.contatti.size() <= 500
+        && request.resource.data.flussi.size() <= 100;
+    }
+
+    // Tutto il resto è vietato.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
